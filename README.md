@@ -9,9 +9,10 @@ Built for **MEC ENG 102B Mechatronics Design** at UC Berkeley (Fall 2026).
 </p>
 
 <p align="center">
-  <a href="cad/trash_cart.stl"><b>Open the interactive 3D model</b></a> (GitHub's STL viewer) ·
+  <a href="cad/trash_cart.stl"><b>Rotate the 3D model in your browser</b></a> ·
   <a href="cad/trash_cart.step">STEP</a> ·
   <a href="cad/trash_cart_rev_d.f3d">Fusion 360 source</a>
+  <br><sub>The STL is a lightweight preview for GitHub's viewer (small hardware removed, extrusions simplified). The STEP and Fusion files are the full model.</sub>
 </p>
 
 ---
@@ -133,7 +134,7 @@ trash-cart/
 ├── keyboard-demo/            Web Serial GUI + its ESP32 sketch
 ├── vision/                   camera → OpenAI vision → serial
 ├── tools/draw_circuit.py     generates the circuit diagram
-├── cad/                      Fusion 360 source, STEP and STL
+├── cad/                      Fusion 360 source, full STEP, preview STL
 └── docs/images/              renders and screenshots
 ```
 
