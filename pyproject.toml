@@ -1,0 +1,18 @@
+[project]
+name = "trash-cart"
+version = "1.0.0"
+description = "Vision-guided trash-sorting cart (UC Berkeley MEC ENG 102B, Fall 2026)"
+requires-python = ">=3.10"
+dependencies = ["opencv-python", "pyserial", "openai"]
+
+[project.optional-dependencies]
+tools = ["matplotlib"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["_original_code"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E702", "E701"]  # draw_circuit.py keeps short plotting calls on one line on purpose

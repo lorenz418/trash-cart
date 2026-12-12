@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trash Cart - Keyboard Demo</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1115; --panel: #171a20; --raised: #20242c; --line: #2a2f3a;
+    --text: #e8eaee; --dim: #868d9a; --accent: #f2c230; --go: #4ccb85; --stop: #ff5a4d;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.4; user-select: none; -webkit-user-select: none; }
+  .app { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 20px; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; font-weight: 600; margin: 0 auto 0 0; letter-spacing: -.01em; }
+  header h1 span { color: var(--dim); font-weight: 400; }
+  button { font: inherit; font-size: 13px; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button.primary { background: var(--accent); color: #17140a; border-color: var(--accent); font-weight: 600; }
+  button.quiet { background: none; color: var(--dim); }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--dim); margin-right: 6px; }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .pill.on { color: var(--text); } .pill.on::before { background: var(--go); }
+  .pill.sim { color: var(--text); } .pill.sim::before { background: var(--accent); }
+  .pill.warn { color: var(--accent); } .pill.warn::before { background: var(--accent); }
+
+  .panel { background: var(--panel); border-radius: 12px; padding: 18px 20px; }
+  .label { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; }
+  main, aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  /* ---- status */
+  .status { display: flex; align-items: center; gap: 20px; }
+  .status .now { flex: 1; min-width: 0; }
+  .state { font-size: 30px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; margin-top: 4px; }
+  .state.ready { color: var(--go); } .state.cart, .state.hinge { color: var(--accent); } .state.off { color: var(--dim); }
+  .msg { margin-top: 6px; color: var(--dim); min-height: 20px; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+  .msg.fault { color: var(--stop); } .msg.warn { color: var(--accent); } .msg.ok { color: var(--text); }
+  .lastkey { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 120px; }
+  .lastkey .cap { font-family: var(--mono); font-size: 26px; font-weight: 600; min-width: 60px; height: 60px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); transition: background .15s, color .15s; }
+  .lastkey .cap.flash { background: var(--accent); color: #17140a; border-color: var(--accent); }
+  .lastkey .what { color: var(--dim); font-size: 12px; text-align: center; min-height: 1.4em; }
+
+  /* ---- rail */
+  .railbox { position: relative; height: 196px; margin: 14px 76px 0; }
+  .rail { position: absolute; left: -48px; right: -48px; top: 44px; height: 4px; background: var(--line); border-radius: 2px; }
+  .endstop { position: absolute; top: 30px; width: 6px; height: 32px; background: var(--line); border-radius: 3px; transition: background .1s; }
+  .endstop.on { background: var(--go); }
+  .endstop.l { left: -58px; } .endstop.r { right: -58px; }
+  .endlabel { position: absolute; top: 4px; font-size: 11px; color: var(--dim); white-space: nowrap; text-transform: lowercase; }
+  .endlabel.l { left: -62px; } .endlabel.r { right: -62px; }
+  .bin { position: absolute; top: 128px; width: 104px; height: 66px; margin-left: -52px; border: 1.5px solid var(--line); border-top: none; border-radius: 0 0 10px 10px; text-align: center; padding-top: 12px; transition: border-color .15s; }
+  .bin b { display: block; font-size: 20px; font-weight: 600; line-height: 1.1; }
+  .bin small { color: var(--dim); font-size: 11px; }
+  .bin.here { border-color: var(--go); } .bin.here b { color: var(--go); }
+  .bin.target { border-color: var(--accent); border-style: dashed; }
+  .cart { position: absolute; top: 26px; width: 72px; height: 40px; margin-left: -36px; transition: left .12s linear; }
+  .cart .body { position: absolute; inset: 0 0 8px 0; background: var(--accent); border-radius: 6px 6px 0 0; color: #17140a; font-size: 11px; font-weight: 700; letter-spacing: .06em; display: flex; align-items: center; justify-content: center; }
+  .cart.unknown .body { background: var(--raised); color: var(--dim); border: 1px dashed var(--dim); }
+  .cart .flap { position: absolute; left: 0; top: 32px; width: 72px; height: 4px; background: var(--text); border-radius: 2px; transform-origin: 2px 2px; }
+  .cart .flap.moving { background: var(--accent); }
+  .railnote { color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* ---- keys */
+  .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; }
+  .group h3 { margin: 0 0 12px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 5px 0; cursor: pointer; }
+  .key { flex: none; font-family: var(--mono); font-size: 14px; font-weight: 600; min-width: 34px; height: 34px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: var(--raised); border: 1px solid var(--line); transition: background .08s, color .08s; }
+  .key.wide { font-size: 11px; letter-spacing: .06em; }
+  .row.down .key { background: var(--accent); color: #17140a; border-color: var(--accent); }
+  .row .desc small { display: block; color: var(--dim); font-size: 12px; }
+  .row.danger .key { color: var(--stop); border-color: var(--stop); }
+  .row.danger.down .key { background: var(--stop); color: #fff; }
+  .row.danger .desc span { font-weight: 600; }
+
+  /* ---- live values + log */
+  .tele { margin-top: 10px; }
+  .tele div { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+  .tele div:last-child { border-bottom: none; }
+  .tele b { font-family: var(--mono); font-weight: 500; color: var(--text); }
+  .bar { height: 4px; background: var(--raised); border-radius: 2px; overflow: hidden; margin: 2px 0 4px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  details summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "show"; font-size: 11px; color: var(--dim); }
+  details[open] summary::after { content: "hide"; }
+  #log { margin-top: 10px; overflow-y: auto; height: 300px; font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--dim); white-space: pre-wrap; word-break: break-word; user-select: text; -webkit-user-select: text; }
+  #log .k { color: var(--text); } #log .f { color: var(--stop); } #log .e { color: var(--go); }
+  .hint { color: var(--dim); font-size: 12px; padding: 0 4px; }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } .keys { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Trash Cart <span>keyboard demo</span></h1>
+    <span class="pill" id="pill">not connected</span>
+    <button class="quiet" id="btnFlip" title="Mirror the picture if home is on your right">Flip view</button>
+    <button id="btnSim" title="Try the keys without the cart">Practice mode</button>
+    <button class="primary" id="btnConnect">Connect ESP32</button>
+  </header>
+
+  <main>
+    <section class="panel status">
+      <div class="now">
+        <span class="label">Cart</span>
+        <div class="state off" id="state">Not connected</div>
+        <div class="msg" id="msg">Click "Connect ESP32" and pick the USB serial port, or try "Practice mode" without the cart.</div>
+      </div>
+      <div class="lastkey">
+        <span class="label">Last key</span>
+        <div class="cap" id="lastCap">-</div>
+        <div class="what" id="lastWhat">&nbsp;</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <span class="label">Rail</span>
+      <div class="railbox" id="railbox">
+        <div class="endlabel l" id="lblL">home switch</div><div class="endlabel r" id="lblR">far switch</div>
+        <div class="endstop l" id="swL"></div><div class="endstop r" id="swR"></div>
+        <div class="rail"></div>
+        <div class="bin" id="bin1"><b>1</b><small>trash</small></div>
+        <div class="bin" id="bin2"><b>2</b><small>cans + bottles</small></div>
+        <div class="bin" id="bin3"><b>3</b><small>paper</small></div>
+        <div class="cart unknown" id="cart"><div class="body" id="cartBody">CART ?</div><div class="flap" id="flap"></div></div>
+      </div>
+      <div class="railnote"><span id="railNote">position unknown until the cart is homed (H)</span><span id="lockNote"></span></div>
+    </section>
+
+    <section class="panel keys" id="keys"></section>
+  </main>
+
+  <aside>
+    <section class="panel">
+      <span class="label">Live values</span>
+      <div class="tele">
+        <div>Cart count <b id="tCount">-</b></div>
+        <div>Track length <b id="tFar">-</b></div>
+        <div>Speed (counts/s) <b id="tV">-</b></div>
+        <div>Cart duty <b id="tDuty">-</b></div>
+        <div style="border-bottom:none; padding-bottom:2px">Hinge open <b id="tHinge">-</b></div>
+        <div style="display:block; padding-top:0"><div class="bar" style="display:block; padding:0; border:none"><i id="hingeBar"></i></div></div>
+        <div>Pot <b id="tPot">-</b></div>
+        <div>Winch <b id="tWinch">-</b></div>
+      </div>
+    </section>
+    <details class="panel" open>
+      <summary><span class="label">Log</span></summary>
+      <div id="log"></div>
+    </details>
+    <div class="hint">Keep this window in front: keys only work while it has focus.</div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+// ------------------------------------------------------------------ key table (also draws the legend)
+// send: the character that goes to the ESP32.  hold: repeated while the key is down (cart jog).
+const GROUPS = [
+  { title: "Cart", rows: [
+    { key: "1", send: "1", name: "Slot 1", desc: "drive to slot 1", sub: "home end" },
+    { key: "2", send: "2", name: "Slot 2", desc: "drive to slot 2", sub: "middle (home once first)" },
+    { key: "3", send: "3", name: "Slot 3", desc: "drive to slot 3", sub: "far end" },
+    { key: "a", hold: true, name: "Jog left", desc: "cart left while held", sub: "" },
+    { key: "d", hold: true, name: "Jog right", desc: "cart right while held", sub: "" },
+    { key: "h", send: "h", name: "Home", desc: "home the cart", sub: "onto the home switch" },
+  ]},
+  { title: "Hinge", rows: [
+    { key: "w", send: "w", name: "Open hinge", desc: "open the hinge", sub: "" },
+    { key: "s", send: "s", name: "Close hinge", desc: "close the hinge", sub: "" },
+    { key: "e", send: "e", name: "Dump cycle", desc: "open, hold 3 s, close", sub: "one full dump cycle" },
+    { key: "x", send: "x", name: "STOP HINGE", desc: "STOP the hinge now", sub: "hinge stays where it is", danger: true },
+    { key: " ", send: " ", name: "STOP ALL", desc: "STOP everything", sub: "both motors off", danger: true, wide: true, cap: "SPACE" },
+  ]},
+  { title: "Setup", rows: [
+    { key: "o", send: "o", name: "Nudge down", desc: "hinge down 0.5 s", sub: "no pot, for adjusting" },
+    { key: "i", send: "i", name: "Nudge up", desc: "hinge up 0.5 s", sub: "no pot, for adjusting" },
+    { key: "z", send: "z", name: "Set closed", desc: "hinge now = closed", sub: "if the pot slipped" },
+    { key: "l", send: "l", name: "Cart lock", desc: "cart lock on / off", sub: "on: cart needs the hinge closed" },
+    { key: "p", send: "p", name: "Status", desc: "print status to the log", sub: "" },
+  ]},
+];
+const KEYMAP = {};
+const $ = id => document.getElementById(id);
+
+let flipped = false;
+try { flipped = localStorage.getItem("trashcart.flip") === "1"; } catch (e) {}
+
+function buildKeys() {
+  const root = $("keys");
+  root.innerHTML = "";
+  for (const g of GROUPS) {
+    const box = document.createElement("div");
+    box.className = "group";
+    box.innerHTML = `<h3 class="label">${g.title}</h3>`;
+    for (const r of g.rows) {
+      const row = document.createElement("div");
+      row.className = "row" + (r.danger ? " danger" : "");
+      row.innerHTML = `<div class="key${r.wide ? " wide" : ""}">${r.cap || r.key.toUpperCase()}</div><div class="desc"><span></span><small></small></div>`;
+      r.el = row;
+      KEYMAP[r.key] = r;
+      row.addEventListener("pointerdown", ev => { ev.preventDefault(); keyDown(r.key); });
+      row.addEventListener("pointerup", () => keyUp(r.key));
+      row.addEventListener("pointerleave", () => keyUp(r.key));
+      box.appendChild(row);
+    }
+    root.appendChild(box);
+  }
+  labelJogKeys();
+}
+// A is always "left on the screen". Normal view: home is left. Flipped: home is right.
+function jogChar(key) { return ((key === "a") !== flipped) ? "a" : "d"; }
+function labelJogKeys() {
+  for (const k of ["a", "d"]) {
+    const r = KEYMAP[k], home = jogChar(k) === "a";
+    r.sub = (home ? "toward slot 1" : "toward slot 3");
+  }
+  for (const g of GROUPS) for (const r of g.rows) {
+    r.el.querySelector(".desc span").textContent = r.desc;
+    r.el.querySelector(".desc small").textContent = r.sub;
+  }
+  $("lblL").textContent = flipped ? "far switch" : "home switch";
+  $("lblR").textContent = flipped ? "home switch" : "far switch";
+}
+
+// ------------------------------------------------------------------ transport: Web Serial or the simulator
+let port = null, writer = null, reader = null, sim = null, lastTeleAt = 0;
+const enc = new TextEncoder();
+const connected = () => !!(writer || sim);
+
+function send(ch) {
+  if (writer) writer.write(enc.encode(ch)).catch(() => {});
+  else if (sim) sim.cmd(ch);
+}
+
+async function connectSerial() {
+  if (!("serial" in navigator)) {
+    showMsg("This browser has no Web Serial. Open this page in Google Chrome (or Edge).", "fault");
+    return;
+  }
+  if (port) { await disconnectSerial(); return; }
+  stopSim();
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {}
+  } catch (e) {
+    port = null;
+    if (e.name !== "NotFoundError") showMsg("Could not open the port: " + e.message + "\nClose the Arduino Serial Monitor (the port can only be open once).", "fault");
+    return;
+  }
+  writer = port.writable.getWriter();
+  lastTeleAt = Date.now();
+  logLine("connected", "e");
+  showMsg("Connected. Nothing moves until you press a key. Press H to home the cart.", "ok");
+  send("+"); send("p");
+  updatePill();
+  readLoop();
+}
+async function readLoop() {
+  const dec = new TextDecoder();
+  let buf = "";
+  const p = port;
+  try {
+    reader = p.readable.getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) { handleLine(buf.slice(0, i).replace(/\r$/, "")); buf = buf.slice(i + 1); }
+    }
+  } catch (e) {
+    logLine("serial link lost: " + e.message, "f");
+  }
+  try { reader.releaseLock(); } catch (e) {}
+  reader = null;
+  if (port === p) await disconnectSerial(true);
+}
+async function disconnectSerial(lost) {
+  releaseJog();
+  const p = port;
+  port = null;
+  try { if (writer && !lost) await writer.write(enc.encode(" -")); } catch (e) {}   // stop everything, telemetry off
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  writer = null;
+  try { if (p) await p.close(); } catch (e) {}
+  logLine("disconnected", "n");
+  setState("Not connected", "off");
+  if (lost) showMsg("The USB link to the ESP32 dropped. The cart stops a held jog by itself; press Connect again.", "fault");
+  updatePill();
+}
+function updatePill() {
+  const pill = $("pill");
+  pill.className = "pill";
+  if (sim) { pill.textContent = "practice mode"; pill.classList.add("sim"); }
+  else if (writer) {
+    const stale = Date.now() - lastTeleAt > 1500;
+    pill.textContent = stale ? "connected - no data" : "ESP32 connected";
+    pill.classList.add(stale ? "warn" : "on");
+  } else pill.textContent = "not connected";
+  $("btnConnect").textContent = writer ? "Disconnect" : "Connect ESP32";
+  $("btnSim").textContent = sim ? "Leave practice" : "Practice mode";
+}
+// keep the telemetry alive (also after the ESP32 was reset with EN)
+setInterval(() => {
+  if (writer && Date.now() - lastTeleAt > 1000) {
+    send("+");
+    if (Date.now() - lastTeleAt > 4000 && lastTeleAt >= 0) {
+      showMsg("Connected, but the ESP32 sends no data. Is Trash_Cart_Keyboard_Demo.ino uploaded (115200 baud)? Press EN on the board.", "warn");
+      lastTeleAt = -1;                        // say it once
+    }
+  }
+  updatePill();
+}, 700);
+
+// ------------------------------------------------------------------ keyboard
+const held = new Set();
+let jogKey = null, jogTimer = null;
+
+function keyDown(k) {
+  const r = KEYMAP[k];
+  if (!r || held.has(k)) return;
+  held.add(k);
+  r.el.classList.add("down");
+  const cap = $("lastCap");
+  cap.textContent = r.cap || k.toUpperCase();
+  cap.classList.add("flash");
+  setTimeout(() => cap.classList.remove("flash"), 180);
+  $("lastWhat").textContent = r.name;
+  if (!connected()) { showMsg("Not connected: the key was not sent.", "warn"); return; }
+  if (r.hold) {
+    releaseJog(true);
+    jogKey = k;
+    const ch = jogChar(k);
+    logLine("key " + k.toUpperCase() + " held  (" + r.name + ")", "k");
+    send(ch);
+    jogTimer = setInterval(() => send(ch), 80);           // dead-man: the ESP32 stops 350 ms after the last one
+  } else {
+    logLine("key " + (r.cap || k.toUpperCase()) + "  (" + r.name + ")", "k");
+    send(r.send);
+  }
+}
+function keyUp(k) {
+  const r = KEYMAP[k];
+  if (!r || !held.has(k)) return;
+  held.delete(k);
+  r.el.classList.remove("down");
+  if (r.hold && jogKey === k) releaseJog();
+}
+function releaseJog(silent) {
+  if (jogTimer) clearInterval(jogTimer);
+  jogTimer = null;
+  if (jogKey !== null) { jogKey = null; if (!silent) send("q"); }
+}
+function releaseAll() {
+  for (const k of [...held]) keyUp(k);
+  releaseJog();
+}
+window.addEventListener("keydown", ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  let k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if (k === "Escape" || k === "0") k = " ";
+  if (!KEYMAP[k]) return;
+  ev.preventDefault();
+  if (ev.repeat) return;
+  keyDown(k);
+});
+window.addEventListener("keyup", ev => {
+  let k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if (k === "Escape" || k === "0") k = " ";
+  if (KEYMAP[k]) { ev.preventDefault(); keyUp(k); }
+});
+window.addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+
+// ------------------------------------------------------------------ lines from the ESP32
+const STATE_TEXT = {
+  READY: ["Ready - waiting for a key", "ready"], GOTO_SLOT: ["Cart driving to slot", "cart"], HOMING: ["Cart driving home", "cart"],
+  JOG: ["Cart jog (key held)", "cart"], HINGE_OPENING: ["Hinge opening", "hinge"], HINGE_HOLD: ["Hinge open - holding", "hinge"],
+  HINGE_CLOSING: ["Hinge closing", "hinge"], HINGE_NUDGE: ["Hinge nudge", "hinge"],
+};
+let gotoSlot = 0;
+
+function setState(text, cls) { const el = $("state"); el.textContent = text; el.className = "state " + cls; }
+function showMsg(text, cls) { const el = $("msg"); el.textContent = text; el.className = "msg " + (cls || ""); }
+function logLine(text, cls) {
+  const log = $("log"), d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = text;
+  log.appendChild(d);
+  while (log.childElementCount > 300) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+
+function handleLine(line) {
+  if (line.startsWith("@T,")) { telemetry(line.split(",")); return; }
+  if (!line.trim()) return;
+  if (line.startsWith("!!")) { logLine(line, "f"); showMsg(line.slice(2).trim(), "fault"); return; }
+  if (line.startsWith("[STATE]")) { logLine(line, "s"); return; }
+  if (line.startsWith("[EVENT]")) { logLine(line, "e"); return; }
+  if (/^(HINGE STOPPED|STOP:)/.test(line)) { logLine(line, "f"); showMsg(line, "warn"); return; }
+  if (/^(Slot \d reached|Home reached|Hinge (open|closed))/.test(line)) { logLine(line, "e"); showMsg(line, "ok"); return; }
+  logLine(line, "n");
+  // a refused key explains itself with an indented line: show it, it is the answer to "why did nothing happen?"
+  if (/locked|first|needs|already|not moving|only while|out of range|lock (ON|OFF)|now = CLOSED|dump cycle/.test(line)) showMsg(line.trim(), "warn");
+}
+
+function telemetry(f) {
+  // @T,state,count,far,homed,homeSw,farSw,pot,hinge%,speed,cartDuty,winch,lock,slot,target,cycle
+  if (f.length < 16) return;
+  lastTeleAt = Date.now();
+  const st = f[1], count = +f[2], far = +f[3], homed = f[4] === "1", homeSw = f[5] === "1", farSw = f[6] === "1";
+  const pot = +f[7], hinge = +f[8], v = +f[9], duty = +f[10], winch = +f[11], lock = f[12] === "1", slot = +f[13], target = +f[14], cycle = f[15].trim() === "1";
+
+  let [text, cls] = STATE_TEXT[st] || [st, "ready"];
+  if (st === "GOTO_SLOT") { gotoSlot = target <= 0 ? 1 : (far > 0 && target >= far ? 3 : 2); text += " " + gotoSlot; }
+  if (cycle && st.startsWith("HINGE")) text += " (dump cycle)";
+  setState(text, cls);
+
+  // rail picture
+  let frac = far > 0 ? Math.min(1, Math.max(0, count / far)) : 0;
+  if (homeSw) frac = 0;
+  if (farSw) frac = 1;
+  const known = homed || homeSw || farSw;
+  const x = flipped ? 1 - frac : frac;
+  const cart = $("cart");
+  cart.style.left = (known ? x * 100 : 50) + "%";
+  cart.classList.toggle("unknown", !known);
+  $("cartBody").textContent = known ? "CART" : "CART ?";
+  const ang = Math.min(100, Math.max(0, hinge)) * 0.8;
+  const flap = $("flap");
+  flap.style.transformOrigin = flipped ? "70px 2px" : "2px 2px";
+  flap.style.transform = `rotate(${flipped ? -ang : ang}deg)`;
+  flap.classList.toggle("moving", winch !== 0);
+  $(flipped ? "swR" : "swL").classList.toggle("on", homeSw);
+  $(flipped ? "swL" : "swR").classList.toggle("on", farSw);
+  const binFrac = [0, 0, 0.5, 1];
+  for (let n = 1; n <= 3; n++) {
+    const b = $("bin" + n);
+    b.style.left = ((flipped ? 1 - binFrac[n] : binFrac[n]) * 100) + "%";
+    b.classList.toggle("here", slot === n);
+    b.classList.toggle("target", st === "GOTO_SLOT" && gotoSlot === n && slot !== n);
+  }
+  $("railNote").textContent = known ? (slot ? "cart is at slot " + slot : "cart is between slots") : "position unknown until the cart is homed (H)";
+  $("lockNote").textContent = lock ? (hinge >= 10 ? "CART LOCKED: hinge reads open" : "cart lock on") : "cart lock OFF";
+  $("lockNote").style.color = lock && hinge >= 10 ? "var(--accent)" : (lock ? "var(--dim)" : "var(--stop)");
+
+  // numbers
+  $("tCount").textContent = known ? count : count + " ?";
+  $("tFar").textContent = far;
+  $("tV").textContent = v;
+  $("tDuty").textContent = duty;
+  $("tHinge").textContent = hinge + " %";
+  $("hingeBar").style.width = Math.min(100, Math.max(0, hinge)) + "%";
+  $("tPot").textContent = pot;
+  $("tWinch").textContent = winch > 0 ? "opening" : (winch < 0 ? "closing" : "off");
+}
+
+// ------------------------------------------------------------------ practice mode: a small stand-in for the cart
+// Answers with the same lines as the sketch, so the whole GUI can be tried without hardware. Not a physics model.
+function makeSim() {
+  const FAR = 30845, S = {
+    st: "READY", pos: 9000, count: 0, homed: false, hinge: 0, lock: true, v: 0, dir: 0, target: -1, sw: 0, slot: 0,
+    jogAt: 0, ramp: false, t0: 0, cycle: false, nudge: 0,
+  };
+  let lastNote = "", lastNoteAt = 0;
+  const out = l => {                          // refusals are not repeated while a key is held (as in the sketch)
+    if (l.startsWith("   ")) { const t = performance.now(); if (l === lastNote && t - lastNoteAt < 1500) return; lastNote = l; lastNoteAt = t; }
+    handleLine(l);
+  };
+  const st = s => { S.st = s; S.t0 = performance.now(); out("[STATE] " + s); };
+  const atHome = () => S.pos <= 0, atFar = () => S.pos >= FAR;
+  const cartBusy = () => ["GOTO_SLOT", "HOMING", "JOG"].includes(S.st);
+  const hingeBusy = () => S.st.startsWith("HINGE");
+  function mayMove() {
+    if (cartBusy()) return true;
+    if (hingeBusy()) { out("   the hinge is moving - press x to stop it first"); return false; }
+    if (S.lock && S.hinge >= 0.10) { out("   cart locked: the hinge is not closed.  s = close it,  z = this position is closed,  l = lock off"); return false; }
+    if (atHome()) { S.count = 0; S.homed = true; }
+    return true;
+  }
+  function move(target, sw, speed, state) { S.target = target; S.sw = sw; S.v = speed; S.ramp = false; S.dir = sw ? sw : Math.sign(target - S.count); st(state); }
+  function stopCart(text) { S.v = 0; S.dir = 0; S.target = -1; if (text) out(text); st("READY"); }
+  function cmd(c) {
+    c = c.toLowerCase();
+    if (c === "x") {
+      if (!hingeBusy()) { out("   x: the hinge is not moving (winch is off)"); return; }
+      S.cycle = false; out("HINGE STOPPED by x at " + Math.round(S.hinge * 100) + " % open (pot " + pot() + ")"); st("READY");
+    } else if (c === " " || c === "0") { S.cycle = false; S.v = 0; S.dir = 0; out("STOP: both motors off"); if (S.st !== "READY") st("READY"); }
+    else if (c === "1" || c === "h") { if (!mayMove()) return; if (!cartBusy() && atHome()) { out(c === "h" ? "Home reached. (already on the home switch, count = 0)" : "Slot 1 reached. (already there)"); return; } S.slot = 1; move(0, -1, S.homed ? 2880 : 600, c === "h" ? "HOMING" : "GOTO_SLOT"); }
+    else if (c === "3") { if (!mayMove()) return; if (!cartBusy() && atFar()) { out("Slot 3 reached. (already there)"); return; } S.slot = 3; move(FAR, 1, S.homed ? 2880 : 600, "GOTO_SLOT"); }
+    else if (c === "2") { if (!mayMove()) return; if (!S.homed) { out("   slot 2 needs a homed cart - press h first"); return; } S.slot = 2; move(FAR / 2, 0, 2880, "GOTO_SLOT"); }
+    else if (c === "a" || c === "d") {
+      const dir = c === "a" ? -1 : 1;
+      if (S.st === "JOG" && S.dir === dir && !S.ramp) { S.jogAt = performance.now(); return; }
+      if (!mayMove()) return;
+      if (!cartBusy() && ((dir < 0 && atHome()) || (dir > 0 && atFar()))) return;
+      S.jogAt = performance.now(); move(dir < 0 ? 0 : FAR, dir, S.homed ? 1800 : 600, "JOG");
+    }
+    else if (c === "q") { if (S.st === "JOG") S.ramp = true; }
+    else if (c === "w" || c === "s" || c === "e") {
+      if (cartBusy()) { out("   the cart is moving - stop it first (SPACE), then move the hinge"); return; }
+      S.cycle = c === "e";
+      if (S.cycle) out("   dump cycle: open, hold, close (x stops the hinge at any time)");
+      st(c === "s" ? "HINGE_CLOSING" : "HINGE_OPENING");
+    }
+    else if (c === "o" || c === "i") { if (cartBusy() || (hingeBusy() && S.st !== "HINGE_NUDGE")) return; S.nudge = c === "o" ? 1 : -1; st("HINGE_NUDGE"); }
+    else if (c === "z") { if (S.st === "READY") { S.hinge = 0; out("   hinge position now = CLOSED"); } }
+    else if (c === "l") { S.lock = !S.lock; out(S.lock ? "   cart lock ON (cart only drives with the hinge closed)" : "   cart lock OFF (cart drives with any hinge position - watch the bins!)"); }
+    else if (c === "p") out("state: " + S.st + " | cart count " + Math.round(S.count) + (S.homed ? " (homed)" : " (not homed)") + " | practice mode");
+  }
+  const pot = () => Math.round(1220 + S.hinge * 1101);
+  let last = performance.now(), teleAt = 0;
+  function step() {
+    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (cartBusy()) {
+      if (S.st === "JOG" && now - S.jogAt > 350) S.ramp = true;
+      if (S.ramp) { stopCart("   jog stopped at count " + Math.round(S.count)); }
+      else {
+        const d = S.dir * S.v * dt;
+        S.pos += d; S.count += d;
+        if (S.sw < 0 && atHome()) { S.pos = 0; S.count = 0; S.homed = true; out("[EVENT] home switch PRESSED at count 0"); stopCart(S.st === "HOMING" ? "Home reached." : (S.st === "JOG" ? "" : "Slot 1 reached.")); }
+        else if (S.sw > 0 && atFar()) { S.pos = FAR; S.count = FAR; S.homed = true; out("[EVENT] far switch PRESSED at count " + FAR); stopCart(S.st === "JOG" ? "" : "Slot 3 reached."); }
+        else if (S.sw === 0 && Math.abs(S.target - S.count) <= Math.abs(d) + 25) { S.pos += S.target - S.count; S.count = S.target; stopCart("Slot 2 reached."); }
+      }
+    } else if (S.st === "HINGE_OPENING") {
+      S.hinge += dt / 5;
+      if (S.hinge >= 1) { S.hinge = 1; if (S.cycle) st("HINGE_HOLD"); else { out("Hinge open."); st("READY"); } }
+    } else if (S.st === "HINGE_HOLD") { if (now - S.t0 > 3000) st("HINGE_CLOSING"); }
+    else if (S.st === "HINGE_CLOSING") {
+      S.hinge -= dt / 6;
+      if (S.hinge <= 0) { S.hinge = 0; S.cycle = false; out("Hinge closed."); st("READY"); }
+    } else if (S.st === "HINGE_NUDGE") {
+      S.hinge = Math.min(1.2, Math.max(-0.2, S.hinge + S.nudge * dt / 8));
+      if (now - S.t0 > 500) { out("   nudge done | pot " + pot() + " = hinge " + Math.round(S.hinge * 100) + " % open  (z = this is closed)"); st("READY"); }
+    }
+    if (now - teleAt >= 100) {
+      teleAt = now;
+      const moving = cartBusy(), winch = S.st === "HINGE_OPENING" ? 255 : (S.st === "HINGE_CLOSING" ? -255 : (S.st === "HINGE_NUDGE" ? S.nudge * 200 : 0));
+      const slot = atHome() ? 1 : (atFar() ? 3 : (S.homed && Math.abs(S.count - FAR / 2) <= 100 ? 2 : 0));
+      const tgt = (S.st === "GOTO_SLOT" || S.st === "HOMING") ? Math.round(S.target) : -1;
+      out(["@T", S.st, Math.round(S.count), FAR, S.homed ? 1 : 0, atHome() ? 1 : 0, atFar() ? 1 : 0, pot(), Math.round(S.hinge * 100),
+           moving ? Math.round(S.dir * S.v) : 0, moving ? Math.round(S.dir * (139 + S.v / 33)) : 0, winch, S.lock ? 1 : 0, slot, tgt, S.cycle ? 1 : 0].join(","));
+    }
+  }
+  const timer = setInterval(step, 20);
+  return { cmd, stop: () => clearInterval(timer) };
+}
+function stopSim() { if (sim) { sim.stop(); sim = null; setState("Not connected", "off"); updatePill(); } }
+async function toggleSim() {
+  if (sim) { stopSim(); showMsg("Practice mode off.", ""); return; }
+  if (port) await disconnectSerial();
+  sim = makeSim();
+  logLine("practice mode: no cart connected", "e");
+  showMsg("Practice mode: a simulated cart answers the keys. Nothing is sent to the real cart.", "ok");
+  updatePill();
+}
+
+// ------------------------------------------------------------------ start
+buildKeys();
+for (let n = 1; n <= 3; n++) $("bin" + n).style.left = ((flipped ? 1 - [0, 0, .5, 1][n] : [0, 0, .5, 1][n]) * 100) + "%";
+$("btnConnect").addEventListener("click", ev => { ev.currentTarget.blur(); connectSerial(); });
+$("btnSim").addEventListener("click", ev => { ev.currentTarget.blur(); toggleSim(); });
+$("btnFlip").addEventListener("click", ev => {
+  ev.currentTarget.blur();
+  releaseAll();
+  flipped = !flipped;
+  try { localStorage.setItem("trashcart.flip", flipped ? "1" : "0"); } catch (e) {}
+  labelJogKeys();
+  for (let n = 1; n <= 3; n++) $("bin" + n).style.left = ((flipped ? 1 - [0, 0, .5, 1][n] : [0, 0, .5, 1][n]) * 100) + "%";
+});
+if ("serial" in navigator) navigator.serial.addEventListener("disconnect", ev => { if (ev.target === port) disconnectSerial(true); });
+else showMsg("This browser has no Web Serial, so it cannot talk to the ESP32. Open this page in Google Chrome. (Practice mode works anywhere.)", "warn");
+if (location.hash === "#practice") toggleSim();
+</script>
+</body>
+</html>

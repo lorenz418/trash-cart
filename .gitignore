@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+vision_env/
+
+# Secrets
+.env
+*.key
+
+# Bill of materials stays private
+*BOM*
+*bom*
+
+# Fusion / CAD scratch
+cad/export/
+*.f3d.bak
+~$*
+
+# Arduino build output
+build/
+
+# Untouched copy of the original folder (local only)
+_original_code/

@@ -1,0 +1,22 @@
+# Formatting for the Arduino sketches (ESP32). Run: clang-format -i firmware/*/*.ino keyboard-demo/*/*.ino
+BasedOnStyle: Google
+Language: Cpp
+IndentWidth: 2
+ColumnLimit: 120
+PenaltyExcessCharacter: 5
+PenaltyBreakAssignment: 400
+PenaltyBreakComment: 400
+AllowShortEnumsOnASingleLine: true
+ReflowComments: false
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 1
+AlignConsecutiveMacros: AcrossComments
+AlignConsecutiveDeclarations: false
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+SortIncludes: Never
+SpacesBeforeTrailingComments: 2
