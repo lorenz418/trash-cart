@@ -6,6 +6,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+.ruff_cache/
 vision_env/
 
 # Secrets
@@ -17,12 +18,9 @@ vision_env/
 *bom*
 
 # Fusion / CAD scratch
-cad/export/
 *.f3d.bak
 ~$*
 
 # Arduino build output
 build/
 
-# Untouched copy of the original folder (local only)
-_original_code/
