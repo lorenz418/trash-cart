@@ -28,14 +28,14 @@ Built for **MEC ENG 102B Mechatronics Design** at UC Berkeley (Fall 2026).
 
 ```mermaid
 flowchart LR
-    A[Phone camera<br/>DroidCam] -->|video over WiFi| B[Laptop<br/>trash_sorter_gpt.py]
-    B -->|image| C[OpenAI<br/>vision model]
+    A["Phone camera (DroidCam)"] -->|video over WiFi| B["Laptop: trash_sorter_gpt.py"]
+    B -->|photo| C["OpenAI vision model"]
     C -->|class| B
-    B -->|"'1' / '2' / '3'"| D[ESP32<br/>Trash_Cart_Main]
-    D -->|PWM| E[Cart motor<br/>JGB37-520 + encoder]
-    D -->|PWM| F[Winch motor<br/>JGY-370 worm gear]
-    G[Limit switches<br/>flap pot] --> D
-    D -->|"Bin n done"| B
+    B -->|bin 1, 2 or 3| D["ESP32: Trash_Cart_Main"]
+    D -->|PWM| E["Cart motor JGB37-520 + encoder"]
+    D -->|PWM| F["Winch motor JGY-370"]
+    G["Limit switches + flap pot"] --> D
+    D -->|Bin n done| B
 ```
 
 ## Gallery
